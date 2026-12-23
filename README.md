@@ -12,7 +12,8 @@ It needs an Explorer that lets a scene write `AvatarMovement` (bevy-explorer, we
 then open <https://decentraland.org/play/?realm=http://localhost:8000&position=0,0>. It also runs on dcl.dev/play, but
 without the leaderboard: that client cannot join a local scene's room.
 
-WASD roll, Space hop, F back to checkpoint, 1 chase camera / own camera, 2 and 3 next and previous section (practice).
+WASD roll, Space hop, F back to checkpoint, 1 chase camera / own camera, 2 and 3 next and previous section (practice),
+4 music.
 
 ## How it works
 
@@ -20,8 +21,13 @@ WASD roll, Space hop, F back to checkpoint, 1 chase camera / own camera, 2 and 3
   (`world.ts`), 240 steps a second. Most feel settings are the constants at the top of `ball.ts`.
 - `src/avatar.ts` sends the velocity that keeps the avatar in the ball. The course has no engine colliders.
 - `src/sim/course.ts` is the course, piece by piece; `surfaces.ts` is what each surface does.
-- `npm run assets` writes the course model from that same course, so run it after changing the track or its colours.
-  It also makes the sounds, and needs `lame`.
+- `npm run assets` draws everything: the course model comes from that same course, so run it after changing the track or its
+  colours. `npm run assets -- models` skips the sounds and the music, which need `lame`.
+  - `tools/textures.ts` draws the patterns, `tools/scenery.ts` the city (it keeps clear of the track by itself),
+    `tools/audio.ts` the sounds and the music.
+  - The engine draws a glTF's glow at five times its value, so keep `glow` near 0.2.
+- `src/fx.ts` has the effects, `src/camera.ts` the field of view and the shake, `src/props.ts` the moving scenery,
+  `src/ui.tsx` the HUD.
 
 ## Leaderboard
 
@@ -38,4 +44,4 @@ The SDK is pinned to a build of `experimental-bevy-auth-server`: it has both the
     npm run bot -- 25 all 60 40    # the same at 60 fps, never braking
     npm run coins                  # tries to take every coin, about a minute
     tools/run.sh tools/plan.ts     # bounds, and stretches that pass too close
-    tools/run.sh tools/render.ts .tools/shots
+    tools/run.sh tools/render.ts .tools/shots   # plain pictures of it, without a client

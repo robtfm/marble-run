@@ -1,13 +1,16 @@
 // Lays track: a turtle that sweeps a cross-section along straights, turns, loops and ramps. The result is a list of
 // triangles, used both to roll on (world.ts) and to draw (tools/build-assets.ts), so the two always match.
 import { add, clamp, cross, dist, mad, mul, norm, RAD, smooth, sub, UP, V, v, yawDir } from './vec'
-import { SurfaceName } from './surfaces'
+import { SurfaceName, TILE } from './surfaces'
 
+type UV = [number, number]
 export type Tri = {
   a: V; b: V; c: V
   surface: SurfaceName
-  /** index into the surface's two colours */
-  color: 0 | 1
+  /** the section's colour */
+  hue: string
+  /** texture coordinates of a, b and c: metres across and along, except where a shape has its own */
+  uv: [UV, UV, UV]
   /** along the track, for boosters */
   forward: V
 }
@@ -36,8 +39,11 @@ type Frame = { p: V; right: V; up: V; forward: V }
 export type PathPoint = { p: V; forward: V; up: V; air: boolean }
 export type Bar = { pivot: V; length: number; radius: number; speed: number; phase: number }
 export type Bumper = { p: V; radius: number; height: number }
+/** A strip along the edge of the track, `s` metres from the start of the course. */
+export type Rail = { quad: [V, V, V, V]; s: number; hue: string }
+export type Patch = { p: V; size: number }
 export type Platform = { p: V; half: V; yaw: number; travel: V; speed: number; phase: number }
-export type Checkpoint = { p: V; yaw: number; name: string; path: number; killY: number }
+export type Checkpoint = { p: V; yaw: number; name: string; hue: string; path: number; killY: number }
 type Opts = {
   profile?: Profile
   surface?: SurfaceName
@@ -57,7 +63,9 @@ function ramp(t: number, edge = 0.2): number {
 
 export class Track {
   tris: Tri[] = []
-  rails: Tri[] = []
+  rails: Rail[] = []
+  patches: Patch[] = []
+  hue = '#00e5ff'
   path: PathPoint[] = []
   bars: Bar[] = []
   bumpers: Bumper[] = []
@@ -152,8 +160,10 @@ export class Track {
     return add(mad(mad(this.pos, this.forward, along), this.right, across), v(0, up, 0))
   }
 
-  checkpoint(name: string, along = 5) {
-    this.checkpoints.push({ p: this.at(along, 0, 1.3), yaw: this.yaw, name, path: this.path.length, killY: 0 })
+  /** Starts a section, in its own colour. */
+  checkpoint(name: string, hue: string, along = 5) {
+    this.hue = hue
+    this.checkpoints.push({ p: this.at(along, 0, 1.3), yaw: this.yaw, name, hue, path: this.path.length, killY: 0 })
     return this
   }
 
@@ -164,9 +174,12 @@ export class Track {
       add(p, add(mul(right, (i / cells - 0.5) * size), mul(forward, (j / cells - 0.5) * size)))
     for (let i = 0; i < cells; i++) {
       for (let j = 0; j < cells; j++) {
-        this.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), surface, ((i + j) & 1) as 0 | 1, forward)
+        // one repeat of the pattern over the whole patch
+        const uv = (x: number, y: number): UV => [(x / cells) * TILE, (y / cells) * TILE]
+        this.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), surface, forward, [uv(i, j), uv(i + 1, j), uv(i + 1, j + 1), uv(i, j + 1)])
       }
     }
+    this.patches.push({ p, size })
     return this
   }
 
@@ -177,20 +190,25 @@ export class Track {
       const a = ((k % segments) / segments) * 2 * Math.PI
       return add(centre, v(r * Math.cos(a), y, r * Math.sin(a)))
     }
+    let run = 0
     for (let i = 0; i + 1 < outline.length; i++) {
+      const next = run + Math.hypot(outline[i + 1][0] - outline[i][0], outline[i + 1][1] - outline[i][1])
       for (let k = 0; k < segments; k++) {
-        const color = (((k >> 2) + (i >> 1)) & 1) as 0 | 1
-        this.quad(at(k, i), at(k + 1, i), at(k + 1, i + 1), at(k, i + 1), surface, color, v(0, 0, 0))
+        // eight repeats round, so the pattern meets itself
+        const uv = (x: number, y: number): UV => [(x / segments) * 8 * TILE, y]
+        this.quad(at(k, i), at(k + 1, i), at(k + 1, i + 1), at(k, i + 1), surface, v(0, 0, 0), [uv(k, run), uv(k + 1, run), uv(k + 1, next), uv(k, next)])
       }
+      run = next
     }
     return this
   }
 
-  quad(a: V, b: V, c: V, d: V, surface: SurfaceName, color: 0 | 1, forward: V, into = this.tris) {
+  /** Corners left to right, then forwards; this order makes the triangles' normals point up. */
+  quad(a: V, b: V, c: V, d: V, surface: SurfaceName, forward: V, uv: [UV, UV, UV, UV] = [[0, 0], [TILE, 0], [TILE, TILE], [0, TILE]]) {
+    const { hue } = this
     // a surface of revolution can close on a point, where a quad is a triangle
-    // corners come in left to right then forwards; this order makes the triangle's normal point up
-    if (dist(a, b) > 1e-6) into.push({ a, b: c, c: b, surface, color, forward })
-    if (dist(c, d) > 1e-6) into.push({ a, b: d, c, surface, color, forward })
+    if (dist(a, b) > 1e-6) this.tris.push({ a, b: c, c: b, surface, hue, forward, uv: [uv[0], uv[2], uv[1]] })
+    if (dist(c, d) > 1e-6) this.tris.push({ a, b: d, c, surface, hue, forward, uv: [uv[0], uv[3], uv[2]] })
   }
 
   private sweep(length: number, frameAt: (t: number) => Frame, o: Opts) {
@@ -200,6 +218,13 @@ export class Track {
     const blend = Math.min(o.blend ?? 6, length)
     const steps = Math.max(2, Math.ceil(length / 0.9))
     let prev: V[] = []
+    let prevAcross: number[] = []
+    // metres across the surface from its middle, so that the pattern is not stretched up the walls
+    const spread = (ring: V[]) => {
+      const across = [0]
+      for (let i = 1; i < RING; i++) across.push(across[i - 1] + dist(ring[i - 1], ring[i]))
+      return across.map((x) => x - across[RING >> 1])
+    }
     for (let k = 0; k <= steps; k++) {
       const t = k / steps
       const frame = frameAt(t)
@@ -210,21 +235,22 @@ export class Track {
         const up = before[i][1] + (ty - before[i][1]) * mix + (o.bump ? o.bump(t * length, across) * fade : 0)
         return add(mad(frame.p, frame.right, across), mul(frame.up, up))
       })
+      const across = spread(ring)
       if (k > 0) {
-        const row = Math.floor((this.travelled + ((k - 0.5) / steps) * length) / 2.7)
+        const [s0, s1] = [k - 1, k].map((n) => this.travelled + (n / steps) * length)
         for (let i = 0; i + 1 < RING; i++) {
-          // boosters are striped across the track, everything else is a checkerboard
-          const color = ((surface === 'boost' ? k : row + ((i + 2) >> 2)) & 1) as 0 | 1
-          this.quad(prev[i], prev[i + 1], ring[i + 1], ring[i], surface, color, frame.forward)
+          this.quad(prev[i], prev[i + 1], ring[i + 1], ring[i], surface, frame.forward,
+            [[prevAcross[i], s0], [prevAcross[i + 1], s0], [across[i + 1], s1], [across[i], s1]])
         }
         for (const i of [0, RING - 1]) {
           const out = norm(sub(ring[i], ring[i === 0 ? 1 : RING - 2]))
           const w = 0.16
-          this.quad(prev[i], ring[i], mad(ring[i], out, w), mad(prev[i], out, w), 'rail', 0, frame.forward, this.rails)
+          this.rails.push({ quad: [prev[i], ring[i], mad(ring[i], out, w), mad(prev[i], out, w)], s: s0, hue: this.hue })
         }
       }
       if (k > 0 || this.path.length === 0) this.path.push({ p: frame.p, forward: frame.forward, up: frame.up, air: false })
       prev = ring
+      prevAcross = across
     }
     const end = frameAt(1)
     this.pos = end.p

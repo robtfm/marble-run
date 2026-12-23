@@ -4,7 +4,7 @@ import { writeFileSync, mkdirSync } from 'fs'
 import { PNG } from 'pngjs'
 import { buildCourse } from '../src/sim/course'
 import { cornerNormals } from '../src/sim/world'
-import { SURFACES } from '../src/sim/surfaces'
+import { surface, TILE } from '../src/sim/surfaces'
 import { barEnds, platformAt } from '../src/sim/ball'
 import { Tri } from '../src/sim/track'
 import { add, cross, dot, len, mad, mul, norm, sub, UP, V, v, yawDir } from '../src/sim/vec'
@@ -19,11 +19,12 @@ const faces: Face[] = []
 const put = (tris: Tri[]) => {
   const normals = cornerNormals(tris)
   tris.forEach((t, i) => {
-    const s = SURFACES[t.surface] as { colors: [string, string]; glow?: number }
-    faces.push({ p: [t.a, t.b, t.c], n: normals[i], rgb: hex(s.colors[t.color]), glow: s.glow ?? 0 })
+    // a plain checkerboard in the section's colour: the textures are not drawn here
+    const [x, y] = [0, 1].map((k) => Math.floor(((t.uv[0][k] + t.uv[1][k] + t.uv[2][k]) / 3 / TILE) * 2))
+    faces.push({ p: [t.a, t.b, t.c], n: normals[i], rgb: hex(surface(t.surface).hue ?? t.hue).map((c) => ((x + y) & 1 ? c : c * 0.45)), glow: 0 })
   })
 }
-put(track.tris); put(track.rails)
+put(track.tris)
 const box = (c: V, r: V, u: V, f: V, rgb: number[]) => {
   for (const [a, b, n] of [[r, u, f], [u, f, r], [f, r, u]]) for (const s of [1, -1]) {
     const o = mad(c, n, s)

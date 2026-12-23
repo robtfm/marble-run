@@ -46,3 +46,11 @@ export const qSpin = (q: Q, w: V, h: number): Q => {
   const rate = len(w)
   return rate * h < 1e-6 ? q : qNorm(qMul(qAxis(mul(w, 1 / rate), rate * h), q))
 }
+export const qInv = (q: Q): Q => ({ x: -q.x, y: -q.y, z: -q.z, w: q.w })
+/** The shortest turn that takes unit vector `a` to `b`. */
+export const qBetween = (a: V, b: V): Q => {
+  const d = dot(a, b)
+  if (d < -0.9999) return qAxis(norm(Math.abs(a.x) < 0.9 ? cross(a, v(1, 0, 0)) : cross(a, UP)), Math.PI)
+  const c = cross(a, b)
+  return qNorm({ ...c, w: 1 + d })
+}

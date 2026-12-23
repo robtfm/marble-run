@@ -1,6 +1,6 @@
 // The start sign, and the leaderboard beside it.
 import { engine, Entity, Material, MeshRenderer, TextAlignMode, TextShape, Transform } from '@dcl/sdk/ecs'
-import { Color4, Quaternion } from '@dcl/sdk/math'
+import { Color3, Color4, Quaternion } from '@dcl/sdk/math'
 import { board } from './leaderboard'
 import { finalTime } from './sim/score'
 import { add, V, v } from './sim/vec'
@@ -26,15 +26,27 @@ export function initBoard() {
   Transform.create(panel, { parent: root, position: v(0, 0, 0.1), scale: v(13, 10, 0.15) })
   MeshRenderer.setBox(panel)
   Material.setPbrMaterial(panel, { albedoColor: Color4.fromHexString('#101a33ff'), roughness: 0.8, metallic: 0 })
+  const edge = (position: V, scale: V, hue: string) => {
+    const entity = engine.addEntity()
+    Transform.create(entity, { parent: root, position, scale })
+    MeshRenderer.setBox(entity)
+    const c = Color3.fromHexString(hue)
+    Material.setPbrMaterial(entity, { albedoColor: Color4.create(c.r * 0.2, c.g * 0.2, c.b * 0.2, 1), emissiveColor: c, emissiveIntensity: 0.8 })
+  }
+  for (const side of [-1, 1]) {
+    edge(v(side * 6.6, 0, 0), v(0.14, 10.3, 0.2), '#ff2d95')
+    edge(v(0, side * 5.1, 0), v(13.3, 0.14, 0.2), '#ff2d95')
+  }
+  edge(v(0, 3.35, 0), v(12.2, 0.05, 0.06), '#00e5ff')
   const text = (x: number, y: number, align: TextAlignMode, value: string, fontSize: number, color: Color4) => {
     const entity = engine.addEntity()
     Transform.create(entity, { parent: root, position: v(x, y, -0.05) })
     TextShape.create(entity, { text: value, fontSize, textAlign: align, textColor: color, lineSpacing: 0 })
     return entity
   }
-  text(0, 4.1, TextAlignMode.TAM_MIDDLE_CENTER, 'BEST TIMES', 8, Color4.fromHexString('#ffc82eff'))
+  text(0, 4.1, TextAlignMode.TAM_MIDDLE_CENTER, 'BEST TIMES', 8, Color4.fromHexString('#ffd23dff'))
   const column = (name: keyof typeof columns, x: number, align: TextAlignMode) => {
-    text(x, 3.2, align, name, 4, Color4.fromHexString('#8fa3ccff'))
+    text(x, 3.15, align, name, 4, Color4.fromHexString('#8fa3ccff'))
     columns[name] = text(x, 2.5, align, '', 5, Color4.White())
   }
   column('name', -6, TextAlignMode.TAM_TOP_LEFT)

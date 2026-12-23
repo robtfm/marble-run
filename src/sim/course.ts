@@ -33,7 +33,7 @@ export function buildCourse(): Course {
   }
 
   // ---- roll out
-  t.checkpoint('Roll out', 6)
+  t.checkpoint('Roll out', '#00e5ff', 6)
   t.straight(12.8, { profile: pad, surface: 'start' })
   const start = t.at(0)
   t.straight(1.2, { surface: 'line' })
@@ -43,7 +43,7 @@ export function buildCourse(): Course {
   t.turn(180, 17, { profile: banked, bank: 14, drop: 3 })
 
   // ---- halfpipe
-  t.checkpoint('Halfpipe', 4)
+  t.checkpoint('Halfpipe', '#a24dff', 4)
   t.straight(8, { profile: road, surface: 'checkpoint' })
   t.straight(7, { surface: 'boost' })
   for (let i = 0; i < 12; i++) {
@@ -55,7 +55,7 @@ export function buildCourse(): Course {
   t.turn(-180, 14, { surface: 'pipe', bank: 18, drop: 2 })
 
   // ---- moguls
-  t.checkpoint('Moguls', 4)
+  t.checkpoint('Moguls', '#ff8a1f', 4)
   t.straight(8, { profile: pad, surface: 'checkpoint' })
   coins(6, 6, 5.5, (i) => (i & 1 ? 3 : -3), () => 1.6)
   t.straight(38, {
@@ -64,7 +64,7 @@ export function buildCourse(): Course {
   })
 
   // ---- loop
-  t.checkpoint('Loop', 4)
+  t.checkpoint('Loop', '#ff2d95', 4)
   t.straight(9, { profile: road, surface: 'checkpoint' })
   t.straight(16, { profile: groove, surface: 'boost', drop: 1 })
   for (let i = 1; i < 8; i++) {
@@ -75,7 +75,7 @@ export function buildCourse(): Course {
   t.straight(12, { surface: 'loop' })
 
   // ---- the big jump
-  t.checkpoint('Big jump', 4)
+  t.checkpoint('Big jump', '#3d7bff', 4)
   t.straight(9, { profile: road, surface: 'checkpoint' })
   t.straight(12, { surface: 'boost' })
   coins(12, 5, 4.5, () => 0, (i) => 4.6 + 1.5 * Math.sin((i / 4) * Math.PI))
@@ -86,7 +86,7 @@ export function buildCourse(): Course {
   t.turn(180, 16, { profile: pipe, bank: 20, drop: 3, blend: 12 })
 
   // ---- ice
-  t.checkpoint('Ice', 4)
+  t.checkpoint('Ice', '#7df3ff', 4)
   t.straight(9, { profile: flat(11), surface: 'checkpoint' })
   coins(3, 3, 4)
   t.turn(38, 24, { surface: 'ice', drop: 1 })
@@ -95,7 +95,7 @@ export function buildCourse(): Course {
   t.turn(38, 24, { surface: 'ice', drop: 1 })
 
   // ---- trampolines
-  t.checkpoint('Trampolines', 4)
+  t.checkpoint('Trampolines', '#ff3df2', 4)
   t.straight(12, { profile: road, surface: 'checkpoint' })
   t.patch(t.at(9, 0, -4), 13, 'bounce')
   t.patch(t.at(29, 0, -7), 13, 'bounce')
@@ -105,7 +105,7 @@ export function buildCourse(): Course {
   t.turn(90, 14, { profile: banked, bank: 12, drop: 1 })
 
   // ---- pinball
-  t.checkpoint('Pinball', 4)
+  t.checkpoint('Pinball', '#ff3355', 4)
   t.straight(8, { profile: road, surface: 'checkpoint' })
   for (const [along, across] of [[11, -2.5], [17, -5.5], [17, 5.5], [23, 1.5], [23, -9], [23, 9], [29, -4.5], [29, 4.5]]) {
     t.bumpers.push({ p: t.at(along, across, -0.6), radius: 1.2, height: 2.4 })
@@ -115,7 +115,7 @@ export function buildCourse(): Course {
   t.straight(10, { profile: road, blend: 8 })
 
   // ---- the plughole: in along the rim, out through the middle
-  t.checkpoint('Plughole', 4)
+  t.checkpoint('Plughole', '#00ffc8', 4)
   t.straight(9, { surface: 'checkpoint' })
   const outer = 15, hole = 2.7, depth = 9
   const funnel = (r: number) => -depth * ((1 / r - 1 / outer) / (1 / hole - 1 / outer))
@@ -132,16 +132,16 @@ export function buildCourse(): Course {
   t.yaw = 0
   t.gap(1)
   // a wall behind the landing, so a bad bounce does not roll out of the back
-  t.quad(t.at(0.4, -4.4, 0), t.at(0.4, 4.4, 0), t.at(0.4, 4.4, 5), t.at(0.4, -4.4, 5), 'bowl', 0, v(0, 0, 0))
+  t.quad(t.at(0.4, -4.4, 0), t.at(0.4, 4.4, 0), t.at(0.4, 4.4, 5), t.at(0.4, -4.4, 5), 'bowl', v(0, 0, 0))
 
   // ---- corkscrew slide
-  t.checkpoint('Corkscrew', 5)
+  t.checkpoint('Corkscrew', '#c04dff', 5)
   t.straight(12, { profile: slide, surface: 'pipe', drop: 1 })
   t.turn(720, 12, { surface: 'pipe', drop: 20 })
   t.straight(10, { surface: 'pipe', blend: 10, profile: road })
 
   // ---- sweepers
-  t.checkpoint('Sweepers', 4)
+  t.checkpoint('Sweepers', '#ff5a36', 4)
   t.straight(9, { profile: flat(11), surface: 'checkpoint' })
   for (let i = 0; i < 3; i++) {
     const along = 9 + i * 12
@@ -151,7 +151,7 @@ export function buildCourse(): Course {
   t.straight(42)
 
   // ---- moving platforms
-  t.checkpoint('Ferries', 4)
+  t.checkpoint('Ferries', '#22ff9d', 4)
   t.straight(9, { surface: 'checkpoint' })
   for (let i = 0; i < 3; i++) {
     const travel = { x: t.right.x * 3, y: 0, z: t.right.z * 3 }
@@ -164,7 +164,7 @@ export function buildCourse(): Course {
   t.turn(-180, 15, { profile: banked, bank: 12, drop: 2 })
 
   // ---- balance beam
-  t.checkpoint('Beam', 4)
+  t.checkpoint('Beam', '#ffe14d', 4)
   t.straight(9, { profile: road, surface: 'checkpoint' })
   const beam = flat(4.2, 0)
   coins(8, 3, 5)
@@ -176,13 +176,14 @@ export function buildCourse(): Course {
   t.straight(8)
 
   // ---- the leap to the goal
-  t.checkpoint('Final leap', 4)
+  t.checkpoint('Final leap', '#ffae00', 4)
   t.straight(9, { profile: road, surface: 'checkpoint' })
   t.straight(18, { surface: 'boost', drop: 4 })
   t.kicker(12, 3)
   const goal = t.at(33, 0, -9)
   t.gap(33, -9)
-  t.revolve(goal, [[17, 7], [16.6, 5], [15.8, 3.2], [14.6, 1.8], [13, 0.8], [11, 0.2], [9, 0], [6, 0], [3, 0], [0, 0]], 'goal')
+  // the lip leans in, for a ball that comes in fast
+  t.revolve(goal, [[15.4, 9.6], [16.4, 8.7], [17, 7], [16.6, 5], [15.8, 3.2], [14.6, 1.8], [13, 0.8], [11, 0.2], [9, 0], [6, 0], [3, 0], [0, 0]], 'goal')
 
   // the ball is lost once it is well below everything up to the next checkpoint
   t.checkpoints.forEach((c, i) => {
