@@ -1,5 +1,5 @@
 // The course, laid from start to goal. Heights only ever go down, so later pieces can pass under earlier ones.
-import { add, RAD, V, v } from './vec'
+import { add, dot, RAD, V, v } from './vec'
 import { flat, gutter, Track } from './track'
 
 export const PARCELS = { x: 10, z: 14 }
@@ -34,6 +34,9 @@ export function buildCourse(): Course {
 
   // ---- roll out
   t.checkpoint('Roll out', '#00e5ff', 6)
+  // walled in at the back and the sides, up to the line; drawn low, or it would cover the view and the leaderboard
+  t.wall([t.at(0, -7.55), t.at(0, 7.55)], 4.6, 0.9)
+  for (const side of [-7.55, 7.55]) t.wall([t.at(0, side), t.at(14, side)], 4.6, 2)
   t.straight(12.8, { profile: pad, surface: 'start' })
   const start = t.at(0)
   t.straight(1.2, { surface: 'line' })
@@ -184,6 +187,9 @@ export function buildCourse(): Course {
   t.gap(33, -9)
   // the lip leans in, for a ball that comes in fast
   t.revolve(goal, [[15.4, 9.6], [16.4, 8.7], [17, 7], [16.6, 5], [15.8, 3.2], [14.6, 1.8], [13, 0.8], [11, 0.2], [9, 0], [6, 0], [3, 0], [0, 0]], 'goal')
+  // and glass on top of it, except where the ball comes in: a hop off the ramp goes over the bowl
+  const { forward } = t
+  t.revolve(goal, [[14.7, 17], [15.1, 13], [15.4, 9.6]], 'glass', (d) => dot(d, forward) > -0.35)
 
   // the ball is lost once it is well below everything up to the next checkpoint
   t.checkpoints.forEach((c, i) => {

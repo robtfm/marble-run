@@ -31,13 +31,15 @@ const model = new Model()
 const images: Record<string, Buffer> = {}
 const normals = cornerNormals(track.tris)
 track.tris.forEach((t, i) => {
-  const { pattern, hue = t.hue } = surface(t.surface)
+  const { pattern, hue = t.hue, hidden } = surface(t.surface)
+  if (hidden) return
   if (!images[`${pattern}-base`]) {
     const { base, glow } = patternTextures(pattern as Pattern)
     images[`${pattern}-base`] = base
     images[`${pattern}-glow`] = glow
   }
   const paint: Paint = {
+    ...(surface(t.surface).clear ? { alpha: 0.2, cutout: true } : {}),
     color: dim(hue, 0.42), baseImage: `${pattern}-base`, glowImage: `${pattern}-glow`, glowColor: hue, glow: evenGlow(hue, 0.17),
     rough: t.surface === 'ice' ? 0.08 : 0.32, metal: 0.15
   }

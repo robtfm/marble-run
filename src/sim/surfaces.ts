@@ -9,6 +9,10 @@ export type Surface = {
   /** m/s off the surface, whatever speed the ball arrives at */
   launch?: number
   pattern: Pattern
+  /** see-through, to the camera as well */
+  clear?: boolean
+  /** stops the ball, but is not drawn */
+  hidden?: boolean
   /** drawn in this colour instead of its section's */
   hue?: string
 }
@@ -26,6 +30,8 @@ export const SURFACES = {
   boost: { grip: 1, drag: 0, boost: 45, pattern: 'chevron', hue: '#ff9500' },
   bounce: { grip: 1, drag: 0, launch: 17, pattern: 'target', hue: '#ff3df2' },
   bowl: { grip: 1, drag: 0.22, pattern: 'spiral' },
+  glass: { grip: 1, drag: 0.04, pattern: 'hex', clear: true },
+  field: { grip: 1, drag: 0.04, pattern: 'solid', clear: true, hidden: true },
   goal: { grip: 1, drag: 2, pattern: 'burst', hue: '#ffc21a' }
 } satisfies Record<string, Surface>
 export type SurfaceName = keyof typeof SURFACES

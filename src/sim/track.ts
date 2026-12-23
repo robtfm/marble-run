@@ -187,8 +187,24 @@ export class Track {
     return this
   }
 
+  /** A wall `height` metres up from each of `feet` to the next. Glass up to `shown`, with a lit edge, and unseen above. */
+  wall(feet: V[], height: number, shown: number) {
+    let run = 0
+    for (let i = 0; i + 1 < feet.length; i++) {
+      const [a, b] = [feet[i], feet[i + 1]], next = run + dist(a, b)
+      const at = (p: V, up: number) => add(p, v(0, up, 0))
+      const pane = (from: number, to: number, surface: SurfaceName) =>
+        this.quad(at(a, from), at(b, from), at(b, to), at(a, to), surface, v(0, 0, 0), [[run, from], [next, from], [next, to], [run, to]])
+      pane(0, shown, 'glass')
+      pane(shown, height, 'field')
+      this.rails.push({ quad: [at(a, shown), at(b, shown), at(b, shown + 0.14), at(a, shown + 0.14)], s: run, hue: this.hue })
+      run = next
+    }
+    return this
+  }
+
   /** A surface of revolution about the vertical through `centre`: `outline` is [radius, height], outside in. */
-  revolve(centre: V, outline: [number, number][], surface: SurfaceName, segments = 48) {
+  revolve(centre: V, outline: [number, number][], surface: SurfaceName, within = (_direction: V) => true, segments = 48) {
     const at = (k: number, i: number) => {
       const [r, y] = outline[i]
       const a = ((k % segments) / segments) * 2 * Math.PI
@@ -198,9 +214,16 @@ export class Track {
     for (let i = 0; i + 1 < outline.length; i++) {
       const next = run + Math.hypot(outline[i + 1][0] - outline[i][0], outline[i + 1][1] - outline[i][1])
       for (let k = 0; k < segments; k++) {
+        const middle = ((k + 0.5) / segments) * 2 * Math.PI
+        if (!within(v(Math.cos(middle), 0, Math.sin(middle)))) continue
         // eight repeats round, so the pattern meets itself
         const uv = (x: number, y: number): UV => [(x / segments) * 8 * TILE, y]
         this.quad(at(k, i), at(k + 1, i), at(k + 1, i + 1), at(k, i + 1), surface, v(0, 0, 0), [uv(k, run), uv(k + 1, run), uv(k + 1, next), uv(k, next)])
+        // the top of a glass one is lit, like a wall's
+        if (surface === 'glass' && i === 0) {
+          const [a, b] = [at(k, 0), at(k + 1, 0)], lift = v(0, 0.14, 0)
+          this.rails.push({ quad: [a, b, add(b, lift), add(a, lift)], s: middle * outline[0][0], hue: this.hue })
+        }
       }
       run = next
     }

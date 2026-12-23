@@ -135,7 +135,8 @@ export class TriangleWorld {
     let first = 1
     const lo = v(Math.min(from.x, to.x), Math.min(from.y, to.y), Math.min(from.z, to.z))
     const hi = v(Math.max(from.x, to.x), Math.max(from.y, to.y), Math.max(from.z, to.z))
-    this.near(lo, hi, ({ tri }) => {
+    this.near(lo, hi, ({ tri, surface }) => {
+      if (surface.clear) return
       const ab = sub(tri.b, tri.a), ac = sub(tri.c, tri.a)
       const h = cross(d, ac)
       const det = dot(ab, h)
