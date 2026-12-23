@@ -54,3 +54,15 @@ export const qBetween = (a: V, b: V): Q => {
   const c = cross(a, b)
   return qNorm({ ...c, w: 1 + d })
 }
+export const LEVEL: Q = { x: 0, y: 0, z: 0, w: 1 }
+export const rotate = (q: Q, p: V): V => {
+  const { x, y, z } = qMul(qMul(q, { ...p, w: 0 }), qInv(q))
+  return v(x, y, z)
+}
+/** From `a` towards `b` by the share `t`, the short way round. */
+export const qSlerp = (a: Q, b: Q, t: number): Q => {
+  const d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w, s = d < 0 ? -1 : 1
+  const angle = Math.acos(Math.min(1, Math.abs(d)))
+  const [i, j] = angle < 1e-4 ? [1 - t, t * s] : [Math.sin((1 - t) * angle) / Math.sin(angle), (Math.sin(t * angle) / Math.sin(angle)) * s]
+  return qNorm({ x: a.x * i + b.x * j, y: a.y * i + b.y * j, z: a.z * i + b.z * j, w: a.w * i + b.w * j })
+}

@@ -2,11 +2,11 @@ import { engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs
 import { buildCourse, outside, START_YAW } from './sim/course'
 import { Ball, BallEvent } from './sim/ball'
 import { TriangleWorld } from './sim/world'
-import { add, cross, dist, dot, len, mul, norm, sub, UP, V, v, yawDir } from './sim/vec'
+import { add, cross, dist, dot, len, mul, norm, rotate, sub, UP, V, v, yawDir } from './sim/vec'
 import { avatarPlaced, followBall, initAvatar, movementTime, placeAvatar } from './avatar'
 import { dent, initBalls, updateBall } from './balls'
 import * as fx from './fx'
-import { initCamera, resetCamera, setChase, steeringYaw, updateCamera } from './camera'
+import { initCamera, resetCamera, setChase, steeringYaw, updateCamera, viewTilt } from './camera'
 import { initProps, kickBumper, kickGate, resetCoins, takeCoins, updateProps } from './props'
 import { initSound, motionSound, play, toggleMusic } from './sound'
 import { initUi } from './ui'
@@ -45,7 +45,7 @@ export function main() {
   initProps(course)
   initAvatar()
   initBalls()
-  initCamera()
+  initCamera(track.path)
   initSound()
   fx.initFx()
   initUi(sections, track.coins.length)
@@ -149,7 +149,10 @@ function update(dt: number) {
 
   const from = ball.position
   rolling = ball.velocity
-  if (time.advance > 0) ball.advance(time.advance, courseTime, { steer, jump: inputSystem.isPressed(InputAction.IA_JUMP) })
+  if (time.advance > 0) {
+    const view = viewTilt()
+    ball.advance(time.advance, courseTime, { steer: rotate(view, steer), up: rotate(view, UP), jump: inputSystem.isPressed(InputAction.IA_JUMP) })
+  }
   followBall(ball, from, time.advance, time.step, steer)
   updateBall(ball, time.advance)
   updateCamera(ball, world, time.advance, run.finished && len(steer) === 0)

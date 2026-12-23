@@ -35,8 +35,9 @@ export function gutter(r: number, angle: number): Profile {
   })
 }
 
-type Frame = { p: V; right: V; up: V; forward: V }
-export type PathPoint = { p: V; forward: V; up: V; air: boolean }
+type Frame = { p: V; right: V; up: V; forward: V; yaw?: number; bank?: number; loop?: number }
+/** `yaw` is the level heading, `bank` the lean to the right and `loop` the way round a loop, all in radians. */
+export type PathPoint = { p: V; forward: V; up: V; air: boolean; yaw: number; bank: number; loop: number }
 export type Bar = { pivot: V; length: number; radius: number; speed: number; phase: number }
 export type Bumper = { p: V; radius: number; height: number }
 /** A strip along the edge of the track, `s` metres from the start of the course. */
@@ -113,7 +114,9 @@ export class Track {
         p: add(mad(centre, flatRight, -side * radius), v(0, -drop * ramp(t), 0)),
         forward,
         right: add(mul(flatRight, Math.cos(bank)), mul(up, -Math.sin(bank))),
-        up: add(mul(up, Math.cos(bank)), mul(flatRight, Math.sin(bank)))
+        up: add(mul(up, Math.cos(bank)), mul(flatRight, Math.sin(bank))),
+        yaw: heading,
+        bank
       }
     }, o)
     return this
@@ -128,7 +131,8 @@ export class Track {
         p: add(add(mad(pos, forward, radius * Math.sin(a)), v(0, radius * (1 - Math.cos(a)), 0)), mul(right, shift * smooth(t))),
         forward: add(mul(forward, Math.cos(a)), v(0, Math.sin(a), 0)),
         up: add(mul(forward, -Math.sin(a)), v(0, Math.cos(a), 0)),
-        right
+        right,
+        loop: a
       }
     }, o)
     return this
@@ -149,7 +153,7 @@ export class Track {
     const from = this.pos
     this.pos = add(mad(from, this.forward, length), v(0, dy, 0))
     for (let s = 1; s < length; s++) {
-      this.path.push({ p: add(from, mul(sub(this.pos, from), s / length)), forward: this.forward, up: UP, air: true })
+      this.path.push({ p: add(from, mul(sub(this.pos, from), s / length)), forward: this.forward, up: UP, air: true, yaw: this.yaw, bank: 0, loop: 0 })
     }
     this.profile = null
     return this
@@ -248,7 +252,10 @@ export class Track {
           this.rails.push({ quad: [prev[i], ring[i], mad(ring[i], out, w), mad(prev[i], out, w)], s: s0, hue: this.hue })
         }
       }
-      if (k > 0 || this.path.length === 0) this.path.push({ p: frame.p, forward: frame.forward, up: frame.up, air: false })
+      if (k > 0 || this.path.length === 0) {
+        const { p, forward, up, yaw = this.yaw, bank = 0, loop = 0 } = frame
+        this.path.push({ p, forward, up, air: false, yaw, bank, loop })
+      }
       prev = ring
       prevAcross = across
     }

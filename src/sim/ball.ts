@@ -21,8 +21,8 @@ const PLATFORM_HOLD = 4 // 1/s, how fast a platform takes the ball along
 const STEP = 1 / 240
 const COYOTE = 0.1 // s after leaving the ground in which a jump still counts
 
-/** `steer` is a horizontal world direction, at most 1 long. */
-export type Input = { steer: V; jump: boolean }
+/** `steer` is a world direction at most 1 long, in the plane the player steers in; `up` is square to that plane. */
+export type Input = { steer: V; jump: boolean; up?: V }
 export type BallEvent = { kind: 'hit' | 'bounce' | 'bumper' | 'jump' | 'boost'; strength: number }
 
 export const barEnds = (b: Bar, t: number): [V, V] => {
@@ -69,7 +69,7 @@ export class Ball {
     for (let i = 1; i <= steps; i++) this.step(h, time - dt + i * h, input)
   }
 
-  private step(h: number, time: number, { steer }: Input) {
+  private step(h: number, time: number, { steer, up = UP }: Input) {
     let vel = mad(this.velocity, UP, -GRAVITY * h)
     const c = this.contact
     if (c) {
@@ -77,7 +77,7 @@ export class Ball {
       let rel = sub(vel, c.velocity)
       rel = mad(rel, normal, -dot(rel, normal))
       if (len(steer) > 0.01) {
-        vel = mad(vel, this.steerAlong(steer, normal, rel), surface.grip * h)
+        vel = mad(vel, this.steerAlong(steer, normal, rel, up), surface.grip * h)
       }
       const idle = len(steer) > 0.01 ? 0 : IDLE_DRAG * surface.grip
       const hold = len(c.velocity) > 0 ? PLATFORM_HOLD : 0
@@ -88,7 +88,7 @@ export class Ball {
       }
       this.spin = mul(cross(normal, rel), 1 / RADIUS)
     } else if (len(steer) > 0.01) {
-      vel = mad(vel, this.steerAlong(steer, UP, v(vel.x, 0, vel.z)), AIR_STEER * h)
+      vel = mad(vel, this.steerAlong(steer, UP, v(vel.x, 0, vel.z), UP), AIR_STEER * h)
     }
     const speed = len(vel)
     if (speed > MAX_SPEED) vel = mul(vel, MAX_SPEED / speed)
@@ -106,10 +106,10 @@ export class Ball {
   }
 
   /** The steering acceleration in the plane of `normal`, less the closer the ball is to full speed that way. */
-  private steerAlong(steer: V, normal: V, moving: V): V {
-    // upside down in a loop, "forward" along the ground would push back: it means "keep going" there
+  private steerAlong(steer: V, normal: V, moving: V, up: V): V {
+    // upside down to the player, "forward" along the ground would push back: it means "keep going" there
     const speed = len(moving)
-    const inverted = normal.y < -0.05 && speed > 3
+    const inverted = dot(normal, up) < -0.05 && speed > 3
     const along = inverted ? mul(moving, Math.sign(dot(steer, steer)) / speed) : mad(steer, normal, -dot(steer, normal))
     const amount = Math.min(1, len(along))
     if (amount < 1e-3) return v(0, 0, 0)

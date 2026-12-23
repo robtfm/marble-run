@@ -26,7 +26,8 @@ WASD roll, Space hop, F back to checkpoint, 1 chase camera / own camera, 2 and 3
   - `tools/textures.ts` draws the patterns, `tools/scenery.ts` the city (it keeps clear of the track by itself),
     `tools/audio.ts` the sounds and the music.
   - The engine draws a glTF's glow at five times its value, so keep `glow` near 0.2.
-- `src/fx.ts` has the effects, `src/camera.ts` the field of view and the shake, `src/props.ts` the moving scenery,
+- `src/fx.ts` has the effects, `src/camera.ts` the field of view and the shake,
+  `src/sim/tilt.ts` how the view goes round the loop and leans into the bends (`LOOP` and `BANK` there soften it), `src/props.ts` the moving scenery,
   `src/ui.tsx` the HUD.
 
 `WORKAROUNDS.md` lists the code that is here only until an engine fix lands.
