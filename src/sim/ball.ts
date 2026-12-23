@@ -5,6 +5,8 @@ import { Contact, onSegment, TriangleWorld } from './world'
 import { SURFACES } from './surfaces'
 
 export const RADIUS = 1.1
+/** The avatar's feet are this far below the ball's centre. */
+export const FEET = 0.95
 /** A coin is taken this far from the ball's centre. */
 export const COIN_REACH = RADIUS + 0.7
 export const GRAVITY = 20

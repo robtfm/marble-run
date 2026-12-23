@@ -50,9 +50,14 @@ export const qInv = (q: Q): Q => ({ x: -q.x, y: -q.y, z: -q.z, w: q.w })
 /** The shortest turn that takes unit vector `a` to `b`. */
 export const qBetween = (a: V, b: V): Q => {
   const d = dot(a, b)
-  if (d < -0.9999) return qAxis(norm(Math.abs(a.x) < 0.9 ? cross(a, v(1, 0, 0)) : cross(a, UP)), Math.PI)
+  if (d < -0.9999999) return qAxis(norm(Math.abs(a.x) < 0.9 ? cross(a, v(1, 0, 0)) : cross(a, UP)), Math.PI)
   const c = cross(a, b)
   return qNorm({ ...c, w: 1 + d })
+}
+/** The rotation that turns +z to `forward` and +y to `up`, unit vectors square to each other. */
+export const qLook = (forward: V, up: V): Q => {
+  const q = qBetween(v(0, 0, 1), forward), now = rotate(q, UP)
+  return qMul(qAxis(forward, Math.atan2(dot(cross(now, up), forward), dot(now, up))), q)
 }
 export const LEVEL: Q = { x: 0, y: 0, z: 0, w: 1 }
 export const rotate = (q: Q, p: V): V => {

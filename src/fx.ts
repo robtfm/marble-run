@@ -5,8 +5,7 @@ import {
 } from '@dcl/sdk/ecs'
 import { Color3, Color4 } from '@dcl/sdk/math'
 import { add, clamp, cross, len, mad, mul, norm, qBetween, UP, V, v } from './sim/vec'
-import { Ball, RADIUS } from './sim/ball'
-import { FEET } from './avatar'
+import { Ball, FEET, RADIUS } from './sim/ball'
 import { flash } from './run'
 import { cameraPosition, kickFov, shake, speedAlongView } from './camera'
 

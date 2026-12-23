@@ -8,6 +8,7 @@ import { Pattern, surface, TILE } from '../src/sim/surfaces'
 import { cornerNormals } from '../src/sim/world'
 import { cross, mad, norm, sub, UP, V, v } from '../src/sim/vec'
 import { buildAudio } from './audio'
+import { buildClips } from './poses'
 import { linear, Model, Paint } from './model'
 import { buildScenery } from './scenery'
 import { chevronLights, levelMeter, patternTextures, shockwave, softDot, speedLines, star, vignette } from './textures'
@@ -110,6 +111,7 @@ for (let i = 0; i < 12; i++) goalRing.torus(v(0, 0, 0), UP, 19.2, 0.13, { color:
 goalRing.write('assets/models/goalring.glb')
 
 buildScenery(course)
+buildClips('assets/animations')
 
 // ---------------------------------------------------------------- pictures for effects and the HUD
 for (const [name, data] of Object.entries({

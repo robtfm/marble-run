@@ -5,6 +5,7 @@ import { Tri } from './track'
 import { Surface, surface } from './surfaces'
 
 const CELL = 4
+const BLEND = 0.7 // m further off than the nearest surface at which another no longer counts for the footing
 const CREASE = Math.cos((35 * Math.PI) / 180)
 /** A contact further than this from the smoothed normal is an edge or a rim: the geometry decides there. */
 const SMOOTH_LIMIT = Math.cos((14 * Math.PI) / 180)
@@ -127,6 +128,30 @@ export class TriangleWorld {
       best = { depth, push, normal, surface: s.surface, forward: s.tri.forward, velocity: v(0, 0, 0) }
     })
     return best
+  }
+
+  /**
+   * Which way is up for something standing at `p`: the surfaces within `reach`, the nearer the more they count, so that it
+   * turns smoothly from one to the next. Upright where there are none. `from` is on the side of them to stand on: `p` may
+   * be a point ahead of it, and already through.
+   */
+  footing(p: V, reach: number, from: V): V {
+    const found: { d: number; normal: V; facing: number }[] = []
+    const r = v(reach, reach, reach)
+    this.near(sub(p, r), add(p, r), (s) => {
+      if (s.surface.clear) return // glass is a wall to stop at, not to stand on
+      const w = closest(p, s.tri), foot = blend3(s.tri.a, s.tri.b, s.tri.c, w), out = sub(p, foot), d = len(out)
+      if (d > reach || d < 1e-6) return
+      const normal = norm(blend3(s.normals[0], s.normals[1], s.normals[2], w)), facing = dot(normal, out) / d
+      // off to the side of it, past its edge, it is not underfoot
+      found.push({ d, normal: dot(normal, sub(from, foot)) < 0 ? mul(normal, -1) : normal, facing: facing * facing })
+    })
+    const nearest = Math.min(reach, ...found.map((f) => f.d))
+    let up = v(0, 1e-3, 0)
+    for (const { d, normal, facing } of found) up = mad(up, normal, facing * facing * clamp(1 - (d - nearest) / BLEND, 0, 1) ** 2)
+    // lets go of a surface little by little as it falls away
+    const hold = clamp((reach - nearest) / (reach / 3), 0, 1)
+    return norm(mad(v(0, 1 - hold, 0), norm(up), hold))
   }
 
   /** How far along `from`..`to` (0..1) the first triangle is; 1 when nothing is in the way. */

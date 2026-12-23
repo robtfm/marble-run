@@ -27,7 +27,7 @@ only merged, then delete its section here.
   simulation with 10% late replies, against 0.25 m with a parented camera and the engine fixed.
 - **Closed by:** [dcl-one#5495](https://github.com/decentraland/dcl-one/pull/5495) (open).
 - **To remove:** give the camera's `Transform` `parent: engine.PlayerEntity`, and write its pose relative to the avatar with
-  the avatar's own turn taken out: rotate `eye - feet` and the rotation by `qAxis(UP, -avatarYaw())`. `cameraPosition()`
+  the avatar's own turn and lean taken out: rotate `eye - feet` and the rotation by `qInv(avatarRotation())`. `cameraPosition()`
   returns the scene-space `eye`, so it needs that kept separately.
 - **Check:** tap left and right at speed: the view must not jump sideways.
 

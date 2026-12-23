@@ -5,7 +5,6 @@ import { add, clamp, cross, dot, len, LEVEL, mad, mul, qAxis, qInv, qMul, rotate
 import { Ball } from './sim/ball'
 import { TriangleWorld } from './sim/world'
 import { Tilt } from './sim/tilt'
-import { PathPoint } from './sim/track'
 import { run } from './run'
 
 const DISTANCE = 9.5
@@ -31,8 +30,8 @@ let roll = 0
 let clock = 0
 let looking = v(0, 0, 1)
 
-export function initCamera(path: PathPoint[]) {
-  tilt = new Tilt(path)
+export function initCamera(track: Tilt) {
+  tilt = track
   camera = engine.addEntity()
   // WORKAROUND(camera-anchor): see WORKAROUNDS.md.
   // Not a child of the avatar: the engine places the camera before it moves the avatar's children, so the camera would
@@ -53,7 +52,6 @@ export function resetCamera(to: number) {
   swing = roll = 0
   pitch = PITCH
   reach = DISTANCE
-  tilt.reset()
 }
 export const shake = (amount: number) => { trauma = Math.min(1, trauma + amount) }
 export const kickFov = (degrees: number) => { kick = Math.max(kick, degrees) }
@@ -80,7 +78,6 @@ export function updateCamera(ball: Ball, world: TriangleWorld, dt: number, show 
   trauma *= Math.exp(-2.6 * dt)
   kick *= Math.exp(-3 * dt)
   if (!run.chase) return
-  tilt.update(ball.position, ball.velocity, dt)
   const up = rotate(tilt.q, UP)
   // from here to the view itself everything is level: the tilt goes on at the end
   const velocity = rotate(qInv(tilt.q), ball.velocity), { contact } = ball

@@ -2,6 +2,7 @@ import { engine, InputAction, inputSystem, PointerEventType } from '@dcl/sdk/ecs
 import { buildCourse, outside, START_YAW } from './sim/course'
 import { Ball, BallEvent } from './sim/ball'
 import { TriangleWorld } from './sim/world'
+import { Tilt } from './sim/tilt'
 import { add, cross, dist, dot, len, mul, norm, rotate, sub, UP, V, v, yawDir } from './sim/vec'
 import { avatarPlaced, followBall, initAvatar, movementTime, placeAvatar } from './avatar'
 import { dent, initBalls, updateBall } from './balls'
@@ -25,6 +26,7 @@ const UNSUPPORTED_AFTER = 5 // s with no AvatarMovementInfo
 const course = buildCourse()
 const { track, start, goal } = course
 const world = new TriangleWorld(track.tris)
+const tilt = new Tilt(track.path, world)
 const sections = track.checkpoints
 const ball = new Ball(sections[0].p, world, track)
 let courseTime = 0
@@ -45,7 +47,7 @@ export function main() {
   initProps(course)
   initAvatar()
   initBalls()
-  initCamera(track.path)
+  initCamera(tilt)
   initSound()
   fx.initFx()
   initUi(sections, track.coins.length)
@@ -60,6 +62,7 @@ function respawn() {
   const { p, yaw } = sections[run.section]
   ball.place(p)
   resetCamera(yaw)
+  tilt.reset()
   fx.respawned(p, sections[run.section].hue)
   placeAvatar(p, yaw)
 }
@@ -147,13 +150,13 @@ function update(dt: number) {
   // real time, not the simulation's: that one stops while the tab is hidden, and the server times the run too
   if (run.running) run.time = (Date.now() - startedAt) / 1000
 
-  const from = ball.position
   rolling = ball.velocity
   if (time.advance > 0) {
     const view = viewTilt()
     ball.advance(time.advance, courseTime, { steer: rotate(view, steer), up: rotate(view, UP), jump: inputSystem.isPressed(InputAction.IA_JUMP) })
   }
-  followBall(ball, from, time.advance, time.step, steer)
+  tilt.update(ball, steer, time.advance)
+  followBall(ball, time.advance, time.step, steer, tilt.lean, tilt.loop > 0.6)
   updateBall(ball, time.advance)
   updateCamera(ball, world, time.advance, run.finished && len(steer) === 0)
   fx.updateFx(ball, sections[run.section].hue, time.advance)
