@@ -1,0 +1,25 @@
+{
+  "name": "marble-run",
+  "description": "Roll-a-ball obstacle course driven by AvatarMovement",
+  "version": "1.0.0",
+  "dependencies": {
+    "@dcl/js-runtime": "7.31.1-40606969412.commit-24c05c3",
+    "@dcl/sdk": "7.31.1-40606969412.commit-24c05c3"
+  },
+  "overrides": {
+    "@dcl/asset-packs": "2.15.3"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=6.0.0"
+  },
+  "scripts": {
+    "assets": "tools/run.sh tools/build-assets.ts",
+    "bot": "tools/run.sh tools/bot.ts",
+    "coins": "tools/run.sh tools/coins.ts",
+    "build": "sdk-commands build --skip-install",
+    "deploy": "sdk-commands deploy",
+    "start": "sdk-commands start",
+    "server-logs": "sdk-commands sdk-server-logs"
+  }
+}

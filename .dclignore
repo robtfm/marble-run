@@ -1,0 +1,10 @@
+.*
+node_modules
+src
+tools
+package.json
+package-lock.json
+tsconfig.json
+*.ts
+*.tsx
+README.md
