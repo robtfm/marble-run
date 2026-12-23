@@ -1,5 +1,7 @@
 // The ball models: ours, and one round every other player in the scene.
-import { AvatarAnchorPointType, AvatarAttach, engine, Entity, GltfContainer, PlayerIdentityData, Transform } from '@dcl/sdk/ecs'
+import {
+  AvatarAnchorPointType, AvatarAttach, engine, Entity, GltfContainer, PlayerIdentityData, Raycast, RaycastQueryType, RaycastResult, Transform
+} from '@dcl/sdk/ecs'
 import { cross, len, mul, Q, qAxis, qBetween, qInv, qMul, qSpin, sub, UP, V, v } from './sim/vec'
 import { Ball, RADIUS } from './sim/ball'
 import { avatarYaw, FEET } from './avatar'
@@ -52,24 +54,32 @@ export function updateBall(ball: Ball, dt: number) {
   Transform.getMutable(own).rotation = qMul(qInv(lean), ball.rotation)
 }
 
-type Other = { root: Entity; ball: Entity; last: V; rotation: Q }
+type Other = { root: Entity; ball: Entity; last: V | undefined; rotation: Q }
 const others = new Map<Entity, Other>()
 
 function updateOthers() {
-  for (const [player, { address }, { position, rotation }] of engine.getEntitiesWith(PlayerIdentityData, Transform)) {
+  for (const [player, { address }] of engine.getEntitiesWith(PlayerIdentityData)) {
     if (player === engine.PlayerEntity) continue
     let other = others.get(player)
     if (!other) {
       const anchor = engine.addEntity()
       AvatarAttach.create(anchor, { avatarId: address, anchorPointId: AvatarAnchorPointType.AAPT_POSITION })
-      other = { root: anchor, ball: model(anchor, v(0, FEET, 0)), last: { ...position }, rotation: { x: 0, y: 0, z: 0, w: 1 } }
+      // Another player's Transform holds the last packet, but the avatar is drawn gliding between packets. A ray that hits
+      // nothing tells where: its result has the position and the direction the anchor was drawn with.
+      Raycast.create(anchor, {
+        direction: { $case: 'localDirection', localDirection: v(0, 0, 1) }, maxDistance: 1, queryType: RaycastQueryType.RQT_NONE, continuous: true
+      })
+      other = { root: anchor, ball: model(anchor, v(0, FEET, 0)), last: undefined, rotation: { x: 0, y: 0, z: 0, w: 1 } }
       others.set(player, other)
     }
+    const drawn = RaycastResult.getOrNull(other.root)
+    if (!drawn?.globalOrigin || !drawn.direction) continue
     // their spin is not sent: roll the ball as if on the flat, which is right most of the time
-    const moved = sub(position, other.last)
-    other.last = { ...position }
+    const moved = sub(drawn.globalOrigin, other.last ?? drawn.globalOrigin)
+    other.last = { ...drawn.globalOrigin }
     if (len(moved) < 5) other.rotation = qSpin(other.rotation, mul(cross(UP, moved), 1 / RADIUS), 1)
-    Transform.getMutable(other.ball).rotation = qMul({ x: 0, y: -rotation.y, z: 0, w: rotation.w }, other.rotation)
+    // the model hangs from the avatar: take the avatar's own turn out
+    Transform.getMutable(other.ball).rotation = qMul(qAxis(UP, -Math.atan2(drawn.direction.x, drawn.direction.z)), other.rotation)
   }
   for (const [player, other] of others) {
     if (PlayerIdentityData.has(player)) continue
