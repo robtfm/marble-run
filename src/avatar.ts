@@ -10,6 +10,7 @@ import { Ball } from './sim/ball'
 export const FEET = 0.95
 const MAX_TICK = 0.1 // s; after a longer stall the ball waits instead of leaping
 const LATE_CATCH_UP = 0.5
+const REPORT_STEP = 0.01 // m; the Explorer reports the avatar's position only once it has moved this far from the last report
 const WALK_CLIP_SPEED = 1.5 // m/s of ground the clips cover at speed 1
 const RUN_CLIP_SPEED = 10
 const ANIM = 'assets/animations/'
@@ -73,7 +74,9 @@ export function followBall(ball: Ball, from: V, advance: number, step: number, s
   // engine carried the last velocity on; half the difference per tick takes it out without a visible jerk.
   const feet = sub(ball.position, v(0, FEET, 0))
   const error = sub(mad(feet, velocity, -step), at)
-  velocity = mad(velocity, error, LATE_CATCH_UP / step)
+  // what may only be an old report is left alone: correcting it over and over makes a still avatar bob
+  const real = Math.max(0, 1 - REPORT_STEP / Math.max(len(error), 1e-9))
+  velocity = mad(velocity, error, (LATE_CATCH_UP * real) / step)
 
   const rolling = v(ball.velocity.x, 0, ball.velocity.z)
   const look = len(steer) > 0.1 ? steer : len(rolling) > 1.5 ? rolling : null
