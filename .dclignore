@@ -7,4 +7,4 @@ package-lock.json
 tsconfig.json
 *.ts
 *.tsx
-README.md
+*.md

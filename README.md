@@ -29,6 +29,8 @@ WASD roll, Space hop, F back to checkpoint, 1 chase camera / own camera, 2 and 3
 - `src/fx.ts` has the effects, `src/camera.ts` the field of view and the shake, `src/props.ts` the moving scenery,
   `src/ui.tsx` the HUD.
 
+`WORKAROUNDS.md` lists the code that is here only until an engine fix lands.
+
 ## Leaderboard
 
 The scene also runs on a server (`authoritativeMultiplayer` in `scene.json`), which `start` runs too. `src/leaderboard.ts`

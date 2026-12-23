@@ -64,6 +64,7 @@ function updateOthers() {
     if (!other) {
       const anchor = engine.addEntity()
       AvatarAttach.create(anchor, { avatarId: address, anchorPointId: AvatarAnchorPointType.AAPT_POSITION })
+      // WORKAROUND(foreign-pose): see WORKAROUNDS.md.
       // Another player's Transform holds the last packet, but the avatar is drawn gliding between packets. A ray that hits
       // nothing tells where: its result has the position and the direction the anchor was drawn with.
       Raycast.create(anchor, {

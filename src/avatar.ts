@@ -74,6 +74,7 @@ export function followBall(ball: Ball, from: V, advance: number, step: number, s
   // engine carried the last velocity on; half the difference per tick takes it out without a visible jerk.
   const feet = sub(ball.position, v(0, FEET, 0))
   const error = sub(mad(feet, velocity, -step), at)
+  // WORKAROUND(position-report): see WORKAROUNDS.md.
   // what may only be an old report is left alone: correcting it over and over makes a still avatar bob
   const real = Math.max(0, 1 - REPORT_STEP / Math.max(len(error), 1e-9))
   velocity = mad(velocity, error, (LATE_CATCH_UP * real) / step)

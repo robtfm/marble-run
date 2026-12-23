@@ -29,6 +29,7 @@ let looking = v(0, 0, 1)
 
 export function initCamera() {
   camera = engine.addEntity()
+  // WORKAROUND(camera-anchor): see WORKAROUNDS.md.
   // Not a child of the avatar: the engine places the camera before it moves the avatar's children, so the camera would
   // hang from last frame's avatar and be thrown sideways whenever the avatar turns.
   Transform.create(camera)
